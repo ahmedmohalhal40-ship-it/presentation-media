@@ -23,9 +23,9 @@
  try{
    const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='), c=>c.charCodeAt(0));
    const cryptoKey=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-   const request=await fetch(`clip-${clip}.bin`);
+   const request=await fetch(`clip-${clip}.txt`);
    if(!request.ok)throw Error('media unavailable');
-   const encrypted=new Uint8Array(await request.arrayBuffer());
+   const encrypted=Uint8Array.from(atob(await request.text()), c=>c.charCodeAt(0));
    const content=await crypto.subtle.decrypt({name:'AES-GCM',iv:encrypted.slice(0,12)},cryptoKey,encrypted.slice(12));
    video.addEventListener('loadedmetadata',()=>status.textContent='',{once:true});
    video.addEventListener('error',()=>status.textContent='تعذّر تشغيل المقطع في هذا المتصفّح. جرّب متصفّحًا آخر.',{once:true});
