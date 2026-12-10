@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>مشغّل المقاطع</title>
+<style>
+:root{color-scheme:light;--ink:#251f21;--sand:#f4efec;--teal:#226859;--dark:#193d36}*{box-sizing:border-box}body{margin:0;background:var(--sand);color:var(--ink);font:1rem/1.7 system-ui,"Noto Sans Arabic",Arial,sans-serif}main{margin:clamp(12px,5vw,48px) auto;max-width:calc(960px + 2rem);width:calc(100% - 24px);padding:clamp(16px,4vw,32px);background:white;border-radius:22px}small{display:block;color:var(--teal);font-weight:700}h1{font-size:clamp(1.5rem,4vw,2.4rem);line-height:1.4;margin:.22em 0 .75em}video{display:block;width:100%;aspect-ratio:16/9;background:var(--dark);border-radius:12px}video[hidden]{display:none}#status{color:#585254}#status:empty{display:none}</style>
+</head>
+<body><main><small id="eyebrow"></small><h1 id="title">مشغّل المقاطع</h1><p id="status" role="status">افتح رابط المقطع من العرض التقديمي.</p><video id="player" dir="ltr" controls playsinline preload="metadata" hidden></video></main>
+<script>
+(async()=>{
+ const query=new URLSearchParams(location.hash.slice(1));
+ const clip=query.get('clip'), key=query.get('k');
+ const items={'1':{name:'التعرّف على الكلام',label:'المقطع الأول'},'2':{name:'الذكاء الاصطناعي في التعليم',label:'المقطع الثاني'}};
+ if(!['1','2'].includes(clip)||!key||!/^[0-9A-Za-z_-]{43}$/.test(key))return;
+ const status=document.querySelector('#status'), video=document.querySelector('#player');
+ document.querySelector('#title').textContent=items[clip].name;
+ document.querySelector('#eyebrow').textContent=items[clip].label;
+ status.textContent='جارٍ تجهيز المقطع…';
+ try{
+   const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='), c=>c.charCodeAt(0));
+   const cryptoKey=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+   const request=await fetch(`clip-${clip}.bin`);
+   if(!request.ok)throw Error('media unavailable');
+   const encrypted=new Uint8Array(await request.arrayBuffer());
+   const content=await crypto.subtle.decrypt({name:'AES-GCM',iv:encrypted.slice(0,12)},cryptoKey,encrypted.slice(12));
+   video.addEventListener('loadedmetadata',()=>status.textContent='',{once:true});
+   video.addEventListener('error',()=>status.textContent='تعذّر تشغيل المقطع في هذا المتصفّح. جرّب متصفّحًا آخر.',{once:true});
+   video.src=URL.createObjectURL(new Blob([content],{type:'video/mp4'}));
+   video.hidden=false;
+ }catch{status.textContent='تعذّر فتح المقطع. تأكّد من فتح الرابط كاملًا من ملف العرض.';}
+})();
+</script></body></html>
